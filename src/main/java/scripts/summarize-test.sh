@@ -2,7 +2,7 @@
 # Summarize TestNG + a slice of the HTML report into the GitHub Actions job summary.
 
 XML="./target/surefire-reports/testng-results.xml"
-FILE="./target/surefire-reports/Suite/$1.html"
+FILE="./target/surefire-reports/$1/${1}Test.html"
 
 {
   echo "### Test results"

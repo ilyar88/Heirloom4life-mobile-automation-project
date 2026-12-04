@@ -13,7 +13,7 @@ public class MemoirPage {
     }
     // Row of the "Add to Memoir" sheet (a ViewGroup) that has a child described by the given option
     // (e.g. "Take Photo", "Choose from Library", "Import from URL", "Pick a file").
-    public WebElement addToMemior(String option) {
+    public WebElement addToMemoir(String option) {
         return _driver.findElement(MobileBy.AndroidUIAutomator(
                 "new UiSelector().className(\"android.view.ViewGroup\").childSelector(new UiSelector().description(\"" + option + "\"))"));
     }
@@ -22,10 +22,10 @@ public class MemoirPage {
         return _driver.findElements(MobileBy.AndroidUIAutomator(
                 "new UiSelector().resourceId(\"com.google.android.providers.media.module:id/icon_check\")"));
     }
-    // A file row in the "Pick a file" picker, found by its exact file name.
+    // A file row in the "Pick a file" picker, found by its exact file name; the list is scrolled until it shows.
     public WebElement uploadFile(String fileName) {
         return _driver.findElement(MobileBy.AndroidUIAutomator(
-                "new UiSelector().text(\"" + fileName + "\")"));
+                "new UiScrollable(new UiSelector().scrollable(true).instance(0)).scrollIntoView(new UiSelector().text(\"" + fileName + "\"))"));
     }
 
     public WebElement AddImage() {

@@ -1,8 +1,6 @@
 package com.heirloom4life;
 
 import java.io.IOException;
-import org.openqa.selenium.WebDriver;
-import org.testng.ITestResult;
 import org.testng.annotations.*;
 import io.qameta.allure.*;
 import workflows.*;
@@ -12,9 +10,10 @@ import utilities.TestData;
 
 public class SanityTest extends BasePage {
 
-	private WebDriver driver;
 	private LoginFlow loginFlow;
 	private SignOutFlow signOutFlow;
+	private OtpFlow otpFlow;
+	private AddDocumentFlow addDocumentFlow;
 
 	public SanityTest() throws IOException {
 		super();
@@ -22,13 +21,7 @@ public class SanityTest extends BasePage {
 
 	@BeforeClass(alwaysRun = true)
 	public void initDriver() {
-		driver = getDriver();
-		setup(driver);
-	}
-
-	@AfterMethod(alwaysRun = true)
-	public void screenshotOnFailure(ITestResult result) throws IOException {
-		if (result.getStatus() == ITestResult.FAILURE) takeSnapShot(driver, result.getName());
+		setup(getDriver());
 	}
 
 	@AfterClass(alwaysRun = true)
@@ -41,14 +34,33 @@ public class SanityTest extends BasePage {
 	@Description("Login to the app with email account.")
 	@Test(priority = 1, dataProvider = "globalProvider", dataProviderClass = TestData.class)
 	public void userLoginTest(String accountName) {
-		WebActions.maskTestParameters();
 		loginFlow = new LoginFlow(driver);
 		loginFlow.userLogin(accountName);
 	}
+
+	@Feature("Login")
+	@Severity(SeverityLevel.CRITICAL)
+	@Description("Login to the app with an email OTP.")
+	@Test(priority = 2, enabled = false, dataProvider = "globalProvider", dataProviderClass = TestData.class)
+	public void userLoginWithCodeTest(String accountName) {
+		WebActions.maskTestParameters();
+		otpFlow = new OtpFlow(driver);
+		otpFlow.userLogin(accountName);
+	}
+
+	@Feature("Add document")
+	@Severity(SeverityLevel.NORMAL)
+	@Description("Add a document to the memoir.")
+	@Test(priority = 3, dataProvider = "globalProvider", dataProviderClass = TestData.class)
+	public void AddDocumentTest(String documentName, String chosenOption) {
+		addDocumentFlow = new AddDocumentFlow(driver);
+		addDocumentFlow.addDocument(documentName, chosenOption);
+	}
+
 	@Feature("Sign Out")
 	@Severity(SeverityLevel.CRITICAL)
 	@Description("Sign out of the app.")
-	@Test(priority = 2)
+	@Test(priority = 4)
 	public void userSignOutTest() {
 		signOutFlow = new SignOutFlow(driver);
 		signOutFlow.SignOutFlow();

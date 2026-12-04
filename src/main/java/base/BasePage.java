@@ -8,17 +8,22 @@ import java.util.concurrent.TimeUnit;
 import java.util.regex.*;
 import org.apache.commons.io.FileUtils;
 import org.openqa.selenium.*;
-import org.testng.annotations.Listeners;
+import org.testng.IHookCallBack;
+import org.testng.IHookable;
+import org.testng.ITestResult;
+import org.testng.annotations.*;
+import extensions.Verifications;
 import extensions.WebActions;
 import io.qameta.allure.Allure;
 import io.qameta.allure.testng.AllureTestNg;
 import utilities.*;
 
 @Listeners({AllureTestNg.class})
-public class BasePage {
+public class BasePage implements IHookable {
     //Base test class include: loads config, creates the WebDriver and handles teardown.
     //The test class owns the driver and passes it to the workflows and page objects.
     protected Properties prop;
+    protected WebDriver driver;
 
     public BasePage() throws IOException {
         prop = new Properties();
@@ -40,6 +45,7 @@ public class BasePage {
 
     //Prepare the driver before tests: set waits, open URL, init helpers.
     public void setup(WebDriver driver) {
+        this.driver = driver;
         String build = isMobile() ? buildNumber() : null;
         writeEnvironmentInfo(build);
 
@@ -53,6 +59,7 @@ public class BasePage {
         }
 
         WebActions.init(driver);
+        if (!isMobile()) WebActions.baselineHealing();
         WaitForElement.init(driver, waitSeconds);
     }
 
@@ -60,6 +67,23 @@ public class BasePage {
         // Swallow quit() failures so a flaky driver shutdown doesn't mask the real test result.
         try { if (driver != null) driver.quit(); }
         catch (Exception ignore) {}
+    }
+
+    // Runs each test, then fails it if a soft verification failed along the way.
+    @Override
+    public void run(IHookCallBack callBack, ITestResult result) {
+        callBack.runTestMethod(result);
+        try {
+            Verifications.assertAllSoft();
+        } catch (AssertionError softFailures) {
+            if (result.getThrowable() == null) throw softFailures; // a hard failure is already reported
+        }
+    }
+
+    @AfterMethod(alwaysRun = true)
+    public void screenshotOnFailure(ITestResult result) throws IOException {
+        if (!isMobile()) WebActions.warnNewHeals(); // Healenium heals, as Allure steps
+        if (result.getStatus() == ITestResult.FAILURE) takeSnapShot(driver, result.getName());
     }
 
     // Writes allure-results/environment.properties so the report's Environment widget shows the

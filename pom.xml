@@ -5,7 +5,7 @@
   <modelVersion>4.0.0</modelVersion>
 
   <groupId>Automation-testing</groupId>
-  <artifactId>MyFinancialPlan-project</artifactId>
+  <artifactId>Heirloom4life-mobile-automation-project</artifactId>
   <version>0.0.1-SNAPSHOT</version>
   <packaging>jar</packaging>
 
@@ -16,7 +16,23 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <maven.compiler.release>17</maven.compiler.release>
     <suiteXmlFiles>Suites/Sanity.xml</suiteXmlFiles>
+    <!-- Shell that starts the Healenium stack; the "windows" profile below replaces it on Windows -->
+    <healenium.shell>sh</healenium.shell>
+    <healenium.shell.flag>-c</healenium.shell.flag>
   </properties>
+
+  <profiles>
+    <profile>
+      <id>windows</id>
+      <activation>
+        <os><family>windows</family></os>
+      </activation>
+      <properties>
+        <healenium.shell>cmd</healenium.shell>
+        <healenium.shell.flag>/c</healenium.shell.flag>
+      </properties>
+    </profile>
+  </profiles>
 
   <dependencies>
     <dependency>
@@ -29,6 +45,13 @@
       <groupId>io.github.bonigarcia</groupId>
       <artifactId>webdrivermanager</artifactId>
       <version>6.3.2</version>
+    </dependency>
+
+    <!-- Healenium web client (last line built on Selenium 3.141.59); wraps the browser drivers only -->
+    <dependency>
+      <groupId>com.epam.healenium</groupId>
+      <artifactId>healenium-web</artifactId>
+      <version>3.1.7</version>
     </dependency>
 
     <dependency>
@@ -59,12 +82,40 @@
     <dependency>
       <groupId>org.eclipse.angus</groupId>
       <artifactId>angus-mail</artifactId>
-      <version>2.0.4</version>     
+      <version>2.0.4</version>
+    </dependency>
+<!-- Reads Healenium's own healing_result table to warn when a locator was healed -->
+    <dependency>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
+      <version>42.7.4</version>
     </dependency>
   </dependencies>
 
   <build>
     <plugins>
+
+      <plugin>
+        <!-- Best-effort start of the Healenium stack (Docker) before the tests run; never fails
+             the build (Android and web-driver runs must work even without Docker/Healenium). -->
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>3.1.0</version>
+        <executions>
+          <execution>
+            <id>start-healenium</id>
+            <phase>initialize</phase>
+            <goals><goal>exec</goal></goals>
+            <configuration>
+              <executable>${healenium.shell}</executable>
+              <arguments>
+                <argument>${healenium.shell.flag}</argument>
+                <argument>docker compose --env-file "${project.basedir}/.env" -f "${project.basedir}/docker/docker-compose.yaml" up -d || exit 0</argument>
+              </arguments>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
 
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
@@ -103,4 +154,5 @@
 
     </plugins>
   </build>
+
 </project>

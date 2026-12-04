@@ -2,6 +2,8 @@ package base;
 
 import java.io.IOException;
 import java.lang.reflect.Method;
+import java.net.InetSocketAddress;
+import java.net.Socket;
 import java.net.URL;
 import java.nio.file.*;
 import java.util.*;
@@ -15,6 +17,7 @@ import io.appium.java_client.MobileElement;
 import io.appium.java_client.android.AndroidDriver;
 import io.appium.java_client.ios.IOSDriver;
 import io.github.bonigarcia.wdm.WebDriverManager;
+import com.epam.healenium.SelfHealingDriver;
 import extensions.WebActions;
 
 //Creates the WebDriver (chrome/firefox/edge/android/ios) from the config properties.
@@ -61,7 +64,11 @@ public class DriverFactory {
 
                 case "edge":
                     WebDriverManager.edgedriver().setup();
-                    driver = new EdgeDriver(new EdgeOptions());
+                    EdgeOptions eOpts = new EdgeOptions();
+                    // Selenium 3's EdgeOptions has no addArguments, so pass Chromium Edge's arguments as a capability.
+                    if (headless) eOpts.setCapability("ms:edgeOptions",
+                            Map.of("args", List.of("--headless", "--window-size=1920,1080")));
+                    driver = new EdgeDriver(eOpts);
                     break;
 
                 case "android":
@@ -84,13 +91,27 @@ public class DriverFactory {
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
-        return driver;
+        // Healenium self-healing is for the browser drivers only; android / ios are left unwrapped.
+        boolean mobile = "android".equals(prop.getProperty("Denv")) || "ios".equals(prop.getProperty("Denv"));
+        return mobile ? driver : healed(driver);
+    }
+
+    // Wraps a browser driver so a locator that no longer matches is healed using the Healenium backend
+    // (docker/docker-compose.yaml, port 7878). If the backend isn't running, the plain driver is used.
+    private WebDriver healed(WebDriver driver) {
+        try (Socket backend = new Socket()) {
+            backend.connect(new InetSocketAddress("localhost", 7878), 500);
+        } catch (IOException backendDown) {
+            return driver;
+        }
+        return SelfHealingDriver.create(driver);
     }
 
     private AndroidDriver<WebElement> getAndroidDriver() throws IOException {
         DesiredCapabilities dc = new DesiredCapabilities();
         String udid = prop.getProperty("Udid");
-        if (udid != null) dc.setCapability("udid", udid);
+        // An unset ${Udid} stays a placeholder; leave the capability out so Appium picks the device.
+        if (udid != null && !udid.startsWith("${")) dc.setCapability("udid", udid);
         dc.setCapability("appPackage", prop.getProperty("App_package"));
         dc.setCapability("appActivity", prop.getProperty("App_activity"));
         dc.setCapability("platformName", "android");
@@ -119,7 +140,7 @@ public class DriverFactory {
     }
     // Allure label for the element this lookup resolves: the name of the page-object method that
     // triggered it, plus "using" (the locator's value) when that method takes a parameter, e.g.
-    // "chooseAccount or "record()" for a no-arg one. Walks the call stack
+    // "chooseAccount(...)" or "record()" for a no-arg one. Walks the call stack
     // to the first pageObjects frame (unwrapping a lambda's synthetic name back to its enclosing
     // method) and checks that method's real parameter count via reflection.
     private static String callerLabel(String using) {
@@ -158,7 +179,8 @@ public class DriverFactory {
     private IOSDriver<MobileElement> getIosDriver() throws IOException {
         DesiredCapabilities dc = new DesiredCapabilities();
         String udid = prop.getProperty("Udid");
-        if (udid != null) dc.setCapability("udid", udid);
+        // An unset ${Udid} stays a placeholder; leave the capability out so Appium picks the device.
+        if (udid != null && !udid.startsWith("${")) dc.setCapability("udid", udid);
         dc.setCapability("bundleId", prop.getProperty("Bundle_id"));
         dc.setCapability("platformName", "ios");
         //dc.setCapability("automationName", "XCUITest");

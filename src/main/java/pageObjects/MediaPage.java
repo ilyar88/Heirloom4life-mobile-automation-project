@@ -41,9 +41,10 @@ public class MediaPage {
         return _driver.findElement(MobileBy.AndroidUIAutomator(
                 "new UiSelector().className(\"android.view.ViewGroup\").childSelector(new UiSelector().textContains(\"" + title + "\"))"));
     }
-    // The "+" FAB (built from two SVG paths), picked out as the sibling of the bottom nav bar (which has "Media").
+    // The "+" FAB: a clickable, focusable ViewGroup with an empty description (every other clickable item on the
+    // screen has one). Its SvgView/PathView children are not in the server's element tree, so they can't be used.
     public WebElement plusIcon() {
         return _driver.findElement(MobileBy.AndroidUIAutomator(
-                "new UiSelector().className(\"android.view.ViewGroup\").childSelector(new UiSelector().childSelector(new UiSelector().className(\"com.horcrux.svg.PathView\"))).fromParent(new UiSelector().childSelector(new UiSelector().textContains(\"Media\")))"));
+                "new UiSelector().className(\"android.view.ViewGroup\").clickable(true).focusable(true).description(\"\")"));
     }
 }

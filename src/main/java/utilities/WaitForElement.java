@@ -1,5 +1,6 @@
 package utilities;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
@@ -109,6 +110,21 @@ public class WaitForElement {
 	        }
 	    } finally {
 	        _driver.manage().timeouts().implicitlyWait(_seconds, TimeUnit.SECONDS);
+	    }
+	}
+
+	// Generic polling for a non-WebDriver condition (e.g. an email arriving), via Selenium's own
+	// FluentWait: retries search every second until it returns non-null, or null once seconds
+	// elapses without one.
+	public static <T> T waitFor(Supplier<T> elementSupplier, int seconds) {
+	    FluentWait<Object> wait = new FluentWait<>(new Object())
+	            .withTimeout(Duration.ofSeconds(seconds))
+	            .pollingEvery(Duration.ofSeconds(1))
+	            .ignoring(RuntimeException.class);
+	    try {
+	        return wait.until(ignored -> elementSupplier.get());
+	    } catch (TimeoutException e) {
+	        return null;
 	    }
 	}
 

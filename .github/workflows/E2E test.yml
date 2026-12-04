@@ -1,4 +1,4 @@
-name: Run financial website tests
+name: Run Heirloom4life tests
 
 on: # Manual trigger with a browser chooser
   workflow_dispatch:
@@ -24,7 +24,15 @@ jobs:
           distribution: temurin # Set up Java 17 (Temurin distribution)
           java-version: 17
 
-      - run: mvn clean -Denv=${{ inputs.browser }} -DsuiteXmlFiles=Suites/Sanity.xml test allure:report
+      - run: >
+          mvn clean -Denv=${{ inputs.browser }} -DsuiteXmlFiles=Suites/Sanity.xml test allure:report
+          "-DURL=${{ secrets.URL }}"
+          "-DUSERNAME=${{ secrets.USERNAME }}"
+          "-DPASSWORD=${{ secrets.PASSWORD }}"
+          "-DUdid=${{ secrets.UDID }}"
+          "-DAdb_path=${{ secrets.ADB_PATH }}"
+          "-DACCOUNT_NAME=${{ secrets.ACCOUNT_NAME }}"
+          "-DAPP_PASSWORD=${{ secrets.APP_PASSWORD }}"
 
       - uses: ./.github/actions #Run test summary with the following results (passed, failed, skipped, ignored)
         if: always()

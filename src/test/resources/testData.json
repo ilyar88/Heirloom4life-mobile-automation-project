@@ -1,5 +1,12 @@
 {
   "userLoginTest": [
     ["${ACCOUNT_NAME}"]
+  ],
+  "userLoginWithCodeTest": [
+    ["${ACCOUNT_NAME}"]
+  ],
+  "AddDocumentTest": [
+    ["Getting started", "Pick a file"]
   ]
 }
+  

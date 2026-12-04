@@ -4,7 +4,6 @@ import extensions.*;
 import io.qameta.allure.Allure;
 import org.openqa.selenium.*;
 import pageObjects.*;
-import utilities.WaitForElement;
 
 public class SignOutFlow {
 
@@ -22,14 +21,14 @@ public class SignOutFlow {
 
 		Allure.step("Sign out flow", () -> {
 
-            WebElement accountTab = WaitForElement.waitFor(() -> navigation.navigationBar("Account"), "element displayed", 40);
+            WebElement accountTab = navigation.navigationBar("Account");
             MobileActions.click(accountTab);
-            MobileActions.scrollDown(() -> account.byName("Sign Out"));
-            MobileActions.click(account.byName("Sign Out"));
-            WebElement signOutConfirm = WaitForElement.waitFor(() -> account.byName("Sign Out"), "element displayed", 40);
+            WebElement signOut = account.scrollToName("Sign Out");
+            MobileActions.click(signOut);
+            WebElement signOutConfirm = account.byName("Sign Out");
             MobileActions.click(signOutConfirm);
             String title = MobileActions.getText(login.title());
-            Verifications.verifyText(title, title.contains("Sam") ? "Sam" : "Heirloom");
+            Verifications.verifyText(title, "Heirloom");
 		});
   }
 }

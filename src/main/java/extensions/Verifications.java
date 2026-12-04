@@ -15,7 +15,7 @@ public class Verifications {
     }
 
     public static void verifyText(String actual, String expected) {
-        Allure.step("Verify text: " + actual + " is in " + expected, () -> {
+        Allure.step("Verify text: " + expected + " is in " + actual, () -> {
             Assert.assertTrue(actual.contains(expected),
                 "Verify text failed: '" + actual + "', does not contain: '" + expected + "'");
         });
@@ -35,12 +35,20 @@ public class Verifications {
         });
     }
 
+    // Collects the soft failures of the running test; BasePage reports them when the test ends.
+    private static SoftAssert softAssert = new SoftAssert();
+
     public static void verifyTextSoft(String actual, String expected) {
-    	SoftAssert softAssert = new SoftAssert();
-        Allure.step("Verify soft assert text: " + actual + " is in " + expected, () -> {
+        Allure.step("Verify soft assert text: " + expected + " is in " + actual, () -> {
         	softAssert.assertTrue(actual.contains(expected),
                     "Verify text failed: '" + actual + "', does not contain: '" + expected + "'");
-        	softAssert.assertAll();
         });
+    }
+
+    // Fails if any soft verification failed since the previous call, and starts a new collection.
+    public static void assertAllSoft() {
+        SoftAssert collected = softAssert;
+        softAssert = new SoftAssert();
+        collected.assertAll();
     }
 }

@@ -1,10 +1,11 @@
 package extensions;
 
 import java.time.Duration;
-import java.util.function.Supplier;
 import org.openqa.selenium.*;
 import org.openqa.selenium.support.ui.FluentWait;
 import io.appium.java_client.*;
+import io.appium.java_client.android.AndroidDriver;
+import io.appium.java_client.android.nativekey.*;
 import io.appium.java_client.touch.WaitOptions;
 import io.appium.java_client.touch.offset.PointOption;
 import io.qameta.allure.Allure;
@@ -15,9 +16,36 @@ public class MobileActions extends WebActions {
     private static final int SWIPE_MS = 300;
     private static final int ZOOM_MIN_GAP = 20;
     private static final int ZOOM_MAX_GAP = 200;
-    // Scroll down until the target is visible (e.g. () -> navigation.navigationBar("Account")),
+    // Taps the center of the element with a real touch (e.g. the box of a code field), like a finger would.
+    public static void tap(WebElement elem) {
+        Allure.step("Tap on " + functionName(elem), () -> {
+            int x = elem.getLocation().getX() + elem.getSize().getWidth() / 2;
+            int y = elem.getLocation().getY() + elem.getSize().getHeight() / 2;
+            new TouchAction<>((PerformsTouchActions) _driver).tap(PointOption.point(x, y)).perform();
+        });
+    }
+    // slow = true types like a user: click the field, then one key at a time into whichever field has focus
+    // (e.g. a code entered in separate boxes, where the app moves focus to the next box after each digit).
+    public static void enterText(WebElement elem, String text, boolean slow) {
+        if (!slow) {
+            enterText(elem, text);
+            return;
+        }
+        Allure.step("Enter text " + functionName(elem) + ": " + mask(text), () -> {
+            elem.click();
+            for (char key : text.toCharArray()) {
+                if (Character.isDigit(key) && _driver instanceof AndroidDriver) {
+                    // Appium Studio can't return the focused element, so press the digit key on the device instead.
+                    ((AndroidDriver<?>) _driver).pressKey(new KeyEvent(AndroidKey.valueOf("DIGIT_" + key)));
+                } else {
+                    _driver.switchTo().activeElement().sendKeys(String.valueOf(key));
+                }
+            }
+        });
+    }
+    // Scroll down until the target (an element from a page object, e.g. account.byName("Sign Out")) is visible,
     // giving up after MAX_SCROLL_SECONDS so it can't hang forever if the target never appears.
-    public static void scrollDown(Supplier<WebElement> target) {
+    public static void scrollDown(WebElement target) {
         Allure.step("Scroll down", () -> {
             Dimension size = _driver.manage().window().getSize();
             int x = size.getWidth() / 2;
@@ -34,7 +62,7 @@ public class MobileActions extends WebActions {
                     try {
                         // "Displayed" alone can mean hidden behind the bottom tab bar, where a click misses the target;
                         // require its top to be above the swipe start line instead (kept to one cheap call: Appium calls are slow here).
-                        if (target.get().getLocation().getY() < startY) return true;
+                        if (target.getLocation().getY() < startY) return true;
                     } catch (NoSuchElementException notYetVisible) {
                         // fall through and swipe
                     }

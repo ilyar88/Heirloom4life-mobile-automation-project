@@ -20,7 +20,7 @@ public class LoginPage {
     }
     //Landing screen link that opens the email/password sign-in form
     public WebElement signInLink() {
-        return _driver.findElement(MobileBy.AccessibilityId("Already have an account? Sign In"));
+        return _driver.findElement(MobileBy.AccessibilityId("Already have an account? Sign in"));
     }
     //Landing screen link that opens the email/password sign-in form
     public WebElement emailLink() {

@@ -17,14 +17,15 @@ public class LoginFlow {
     }
 
     public void userLogin(String email) {
+		WebActions.maskTestParameters();
 
 		Allure.step("User login flow", () -> {
 
-			// Cold app launch on device can take longer than the default 20s wait
-			WebElement googleLink = WaitForElement.waitFor(() -> login.googleLink(), "element displayed", 40);
+			WebElement googleLink = login.googleLink();
 			MobileActions.click(googleLink);
-			WebElement account = WaitForElement.waitFor(() -> login.chooseAccount(email), "element displayed", 40);
+			WebElement account = login.chooseAccount(email);
 			MobileActions.click(account);
+			// The splash screen shows while the app signs in, so wait for the home screen.
 			WebElement title = WaitForElement.waitFor(() -> stories.title(), "element displayed", 40);
 			Verifications.verifyText(MobileActions.getText(title), "Stories");
 		});
